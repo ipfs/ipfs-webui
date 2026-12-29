@@ -8,6 +8,7 @@ import NewFolderModal from './new-folder-modal/NewFolderModal.js'
 import ShareModal from './share-modal/ShareModal.js'
 import RenameModal from './rename-modal/RenameModal.js'
 import PinningModal from './pinning-modal/PinningModal.js'
+import BulkPinningModal from './pinning-modal/BulkPinningModal.js'
 import RemoveModal from './remove-modal/RemoveModal.js'
 import AddByPathModal from './add-by-path-modal/AddByPathModal.js'
 import BulkImportModal from './bulk-import-modal/bulk-import-modal.tsx'
@@ -53,7 +54,8 @@ class Modals extends React.Component {
       filename: ''
     },
     pinning: {
-      file: null
+      file: null,
+      files: []
     },
     publish: {
       file: null
@@ -115,6 +117,11 @@ class Modals extends React.Component {
 
   onPinningSet = (...pinningServices) => {
     this.props.onPinningSet(...pinningServices)
+    this.leave()
+  }
+
+  onBulkPinningSet = (changes) => {
+    this.props.onBulkPinningSet(changes)
     this.leave()
   }
 
@@ -201,7 +208,7 @@ class Modals extends React.Component {
 
         return this.setState({
           readyToShow: true,
-          pinning: { file }
+          pinning: { file, files }
         })
       }
       case PUBLISH: {
@@ -320,11 +327,17 @@ class Modals extends React.Component {
         </Overlay>
 
         <Overlay show={show === PINNING && readyToShow} onLeave={this.leave}>
-          <PinningModal
-            file={this.state.pinning.file}
-            className='outline-0'
-            onCancel={this.leave}
-            onPinningSet={this.onPinningSet} />
+          {this.state.pinning.files.length > 1
+            ? <BulkPinningModal
+              files={this.state.pinning.files}
+              className='outline-0'
+              onCancel={this.leave}
+              onPinningSet={this.onBulkPinningSet} />
+            : <PinningModal
+              file={this.state.pinning.file}
+              className='outline-0'
+              onCancel={this.leave}
+              onPinningSet={this.onPinningSet} />}
         </Overlay>
 
         <Overlay show={show === PUBLISH && readyToShow} onLeave={this.leave}>

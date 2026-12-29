@@ -11,7 +11,7 @@ import { complianceReportsHomepage } from '../../../constants/pinning.js'
 import { connect } from 'redux-bundler-react'
 import './PinningModal.css'
 
-const PinIcon = ({ icon, index }) => {
+export const PinIcon = ({ icon, index }) => {
   if (icon) {
     return <img className="mr1" src={icon} alt='' width={32} height={32} style={{ objectFit: 'contain' }} />
   }

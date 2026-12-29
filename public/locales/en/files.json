@@ -80,7 +80,8 @@
     "complianceLabel": "🔍 Check pinning services' compliance",
     "footer": "Need to add or configure a pinning service? Go to <1>Settings</1>.",
     "localNode": "Local node",
-    "totalSize": "Total size: {size}"
+    "totalSize": "Total size: {size}",
+    "partiallyPinned": "{pinnedCount} of {totalCount} pinned"
   },
   "addByPathModal": {
     "title": "Import from IPFS",

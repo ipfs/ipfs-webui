@@ -435,6 +435,12 @@ const pinningBundle = {
 
     await store.doPinsFetch()
   },
+  // runs doSetPinning for each selected item in turn, with that item's previous state
+  doSetPinningForFiles: (changes) => async ({ store }) => {
+    for (const { file, services, wasLocallyPinned, previousRemotePins } of changes) {
+      await store.doSetPinning(file, services, wasLocallyPinned, previousRemotePins)
+    }
+  },
   doAddPinningService: ({ apiEndpoint, nickname, secretApiKey }) => async ({ getIpfs }) => {
     const ipfs = getIpfs()
 

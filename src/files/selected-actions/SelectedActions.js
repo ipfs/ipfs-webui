@@ -111,8 +111,8 @@ class SelectedActions extends React.Component {
               <StrokeTrash className={classes.svg(isMfs)} fill='#A4BFCC' aria-hidden="true"/>
               <p className='ma0 f6'>{t('app:actions.remove')}</p>
             </button>
-            <button role="menuitem" className={classNames('tc mh2', classes.action(isSingle))} onClick={isSingle ? setPinning : null}>
-              <StrokePin className={classes.svg(isSingle)} fill='#A4BFCC' aria-hidden="true"/>
+            <button role="menuitem" className='tc mh2' onClick={setPinning}>
+              <StrokePin className='w3 hover-fill-navy-muted' fill='#A4BFCC' aria-hidden="true"/>
               <p className='ma0 f6'>{t('app:actions.setPinning')}</p>
             </button>
             <button role="menuitem" className={classNames('tc mh2', classes.action(isSingle))} onClick={isSingle ? inspect : null} {...singleFileTooltip}>
