@@ -14,9 +14,10 @@ import FileIcon from '../file-icon/FileIcon.js'
 import { CID } from 'multiformats/cid'
 import { NativeTypes } from 'react-dnd-html5-backend'
 import PinIcon from '../pin-icon/PinIcon.js'
+import { formatCid } from '../../lib/cid-format.js'
 
 const File = ({
-  name, type, size, cid, path, pinned, t, selected, focused, translucent, coloured, cantSelect, cantDrag, isMfs, isRemotePin, isPendingPin, isFailedPin,
+  name, type, size, cid, path, pinned, t, selected, focused, translucent, coloured, cantSelect, cantDrag, isMfs, isRemotePin, isPendingPin, isFailedPin, forceCidV1,
   onAddFiles, onMove, onSelect, onNavigate, onSetPinning, onDismissFailedPin, handleContextMenuClick
 }) => {
   const dotsWrapper = useRef()
@@ -95,7 +96,7 @@ const File = ({
   }
 
   size = humanSize(size, { round: 0 })
-  const hash = cid.toString() || t('hashUnavailable')
+  const hash = formatCid(cid, { forceV1: forceCidV1 }) || t('hashUnavailable')
 
   const select = (select) => onSelect(name, select)
 
@@ -158,7 +159,8 @@ File.propTypes = {
   translucent: PropTypes.bool,
   handleContextMenuClick: PropTypes.func,
   pinned: PropTypes.bool,
-  isMfs: PropTypes.bool
+  isMfs: PropTypes.bool,
+  forceCidV1: PropTypes.bool
 }
 
 File.defaultProps = {

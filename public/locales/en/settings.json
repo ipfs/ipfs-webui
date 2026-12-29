@@ -162,6 +162,11 @@
   "cliToggle": {
     "label": "Enable command-line interface (CLI) tutor mode"
   },
+  "cidFormat": {
+    "title": "CID Format",
+    "forceCidV1Label": "Show CIDs as CIDv1 (base32)",
+    "forceCidV1Description": "Shows, copies and links legacy CIDv0 identifiers (starting with Qm) in the newer CIDv1 base32 form (starting with bafy), which works with subdomain gateways. This changes only how CIDs appear in this app, not the data stored on your node. To store new imports as CIDv1, set Import.CidVersion in the Kubo config."
+  },
   "tour": {
     "step1": {
       "title": "Settings page",

@@ -6,6 +6,7 @@ import { withTranslation, Trans } from 'react-i18next'
 import ReactJoyride from 'react-joyride'
 // Lib
 import { filesTour } from '../lib/tours.js'
+import { formatCid } from '../lib/cid-format.js'
 import { readSetting, writeSetting } from '../bundles/local-storage.js'
 // Components
 import ContextMenu from './context-menu/ContextMenu.js'
@@ -32,7 +33,7 @@ const FilesPage = ({
   doFetchPinningServices, doFilesFetch, doPinsFetch, doFilesSizeGet, doFilesDownloadLink, doFilesDownloadCarLink, doFilesWrite, doAddCarFile, doFilesBulkCidImport, doFilesAddPath, doUpdateHash,
   doFilesUpdateSorting, doFilesNavigateTo, doFilesMove, doSetCliOptions, doFetchRemotePins, remotePins, pendingPins, failedPins,
   ipfsProvider, ipfsConnected, doFilesMakeDir, doFilesShareLink, doFilesCidProvide, doFilesDelete, doSetPinning, onRemotePinClick, doPublishIpnsKey,
-  files, pins, filesPathInfo, filesIsFetching, pinningServices, toursEnabled, handleJoyrideCallback, isCliTutorModeEnabled, cliOptions, filesSorting, t
+  files, pins, filesPathInfo, filesIsFetching, pinningServices, toursEnabled, handleJoyrideCallback, isCliTutorModeEnabled, cliOptions, filesSorting, forceCidV1, t
 }) => {
   const { doExploreUserProvidedPath } = useExplore()
   const contextMenuRef = useRef()
@@ -158,7 +159,7 @@ const FilesPage = ({
   const onAddByCar = (file, name) => {
     doAddCarFile(files.path, file, name)
   }
-  const onInspect = (cid) => doUpdateHash(`/explore/${cid}`)
+  const onInspect = (cid) => doUpdateHash(`/explore/${formatCid(cid, { forceV1: forceCidV1 })}`)
   const onCheckRetrieval = (cid) => {
     doFilesCidProvide(cid) // Trigger background provide
     doUpdateHash(`/diagnostics/retrieval/${cid}`)
@@ -345,6 +346,7 @@ const FilesPage = ({
         isUnknown={!!(contextMenu.file && contextMenu.file.type === 'unknown')}
         pinned={contextMenu.file && contextMenu.file.pinned}
         cid={contextMenu.file && contextMenu.file.cid}
+        forceCidV1={forceCidV1}
         onShare={() => showModal(SHARE, [contextMenu.file])}
         onRemove={() => showModal(DELETE, [contextMenu.file])}
         onRename={() => showModal(RENAME, [contextMenu.file])}
@@ -489,5 +491,6 @@ export default connect(
   'selectCliOptions',
   'doSetPinning',
   'doPublishIpnsKey',
+  'selectForceCidV1',
   withTour(withTranslation('files')(FilesPage))
 )

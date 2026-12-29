@@ -8,12 +8,13 @@ import Icon from '../../../icons/StrokeSpeaker.js'
 import { connect } from 'redux-bundler-react'
 import Radio from '../../../components/radio/radio.js'
 import { buildShareLink, toIpnsBase36 } from '../../../lib/share-link.js'
+import { formatCid } from '../../../lib/cid-format.js'
 import ProgressBar from '../../../components/progress-bar/ProgressBar.js'
 import GlyphCopy from '../../../icons/GlyphCopy.js'
 import GlyphTick from '../../../icons/GlyphTick.js'
 import './PublishModal.css'
 
-export const PublishModal = ({ t, tReady, onLeave, onSubmit, file, ipnsKeys, effectiveShareLinkType, localGatewayUrl, publicGateway, publicSubdomainGateway, className, doFetchIpnsKeys, doUpdateExpectedPublishTime, expectedPublishTime, ...props }) => {
+export const PublishModal = ({ t, tReady, onLeave, onSubmit, file, ipnsKeys, effectiveShareLinkType, localGatewayUrl, publicGateway, publicSubdomainGateway, className, doFetchIpnsKeys, doUpdateExpectedPublishTime, expectedPublishTime, forceCidV1, ...props }) => {
   const [disabled, setDisabled] = useState(true)
   const [error, setError] = useState(null)
   const [selectedKey, setSelectedKey] = useState({ name: '', id: '' })
@@ -141,7 +142,7 @@ export const PublishModal = ({ t, tReady, onLeave, onSubmit, file, ipnsKeys, eff
       <ModalBody Icon={Icon} title={t('publishModal.title')}>
         <div className='tl pv3'>
           {t('publishModal.cidToPublish')}
-          <div className='f6 mt1 charcoal-muted monospace'>{file.cid.toString()}</div>
+          <div className='f6 mt1 charcoal-muted monospace'>{formatCid(file.cid, { forceV1: forceCidV1 })}</div>
         </div>
         {modalBody()}
       </ModalBody>
@@ -179,6 +180,7 @@ export default connect(
   'selectPublicGateway',
   'selectPublicSubdomainGateway',
   'selectEffectiveShareLinkType',
+  'selectForceCidV1',
   'doFetchIpnsKeys',
   'doUpdateExpectedPublishTime',
   withTranslation('files')(PublishModal)

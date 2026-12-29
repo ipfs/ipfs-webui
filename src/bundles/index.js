@@ -22,6 +22,7 @@ import createAnalyticsBundle from './analytics.js'
 import experimentsBundle from './experiments.js'
 import cliTutorModeBundle from './cli-tutor-mode.js'
 import gatewayBundle from './gateway.js'
+import cidDisplayBundle from './cid-display.js'
 import ipnsBundle from './ipns.js'
 import { contextBridge } from '../helpers/context-bridge'
 
@@ -47,6 +48,7 @@ export default composeBundles(
   configBundle,
   configSaveBundle,
   gatewayBundle,
+  cidDisplayBundle,
   nodeBandwidthBundle,
   nodeBandwidthChartBundle(),
   peersBundle,

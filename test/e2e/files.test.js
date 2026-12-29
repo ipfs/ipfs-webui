@@ -5,6 +5,7 @@ import { selectViewMode, toggleSearchFilter } from '../helpers/grid'
 import all from 'it-all'
 import filesize from 'filesize'
 import * as kuboRpcModule from 'kubo-rpc-client'
+import { seedCidV0File } from '../helpers/cid.js'
 
 test.describe('Files screen', () => {
   test.beforeEach(async ({ page }) => {
@@ -54,8 +55,9 @@ test.describe('Files screen', () => {
     // expect valid CID to be present on the page
     const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
     const [result1, result2] = await all(ipfs.addAll([file1.data, file2.data]))
-    await expect(page.getByText(result1.cid.toString()).first()).toBeVisible()
-    await expect(page.getByText(result2.cid.toString()).first()).toBeVisible()
+    // CIDs are shown as base32 CIDv1 by default ("Show CIDs as CIDv1" setting)
+    await expect(page.getByText(result1.cid.toV1().toString()).first()).toBeVisible()
+    await expect(page.getByText(result2.cid.toV1().toString()).first()).toBeVisible()
 
     // expect human readable sizes in format from ./src/lib/files.js#humanSize
     const human = (b) => (b
@@ -556,6 +558,224 @@ test.describe('Files screen', () => {
       await expect(files.searchInput(page)).toHaveValue('orange')
       await expect(page.getByTestId('file-row').filter({ hasText: orangeFile })).toBeVisible()
       await expect(page.getByTestId('file-row').filter({ hasText: appleFile })).not.toBeVisible()
+    })
+  })
+  test.describe('Show CIDs as CIDv1', () => {
+    // The list is virtualized, so filter by the seeded name to keep its row
+    // rendered however many files other tests have added to the root folder.
+    const showSeedRow = async (page, seed) => {
+      await selectViewMode(page, 'list')
+      await dismissImportNotification(page)
+      await toggleSearchFilter(page, true)
+      await files.searchInput(page).fill(seed.name)
+      const row = page.getByTestId('file-row').filter({ hasText: seed.name })
+      await expect(row).toBeVisible({ timeout: 30000 })
+      return row
+    }
+
+    const openContextMenuItem = async (page, seed, item) => {
+      await files.contextMenuButton(page, seed.name).click()
+      await files.contextMenuItem(page, item).click()
+    }
+
+    test('list shows a CIDv0 file as base32 CIDv1 by default (show-cids-as-v AC1)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-list')
+      try {
+        await page.reload()
+        const row = await showSeedRow(page, seed)
+        await expect(row.locator('div.monospace')).toHaveText(seed.v1)
+        // textContent includes the hidden tooltip text, so this covers it too
+        await expect(row).not.toContainText(seed.v0)
+        await row.locator('div.monospace').hover()
+        await expect(row.getByText(seed.v1, { exact: true }).first()).toBeVisible()
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('Copy CID copies the base32 CIDv1 (show-cids-as-v AC3)', async ({ page, context }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-copy')
+      try {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+        await page.reload()
+        await showSeedRow(page, seed)
+        await openContextMenuItem(page, seed, 'Copy CID')
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(seed.v1)
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('Inspect opens Explore at the CIDv1 address (show-cids-as-v AC4)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-inspect')
+      try {
+        await page.reload()
+        await showSeedRow(page, seed)
+        await openContextMenuItem(page, seed, 'Inspect')
+        await page.waitForURL(`/#/explore/${seed.v1}`)
+        await expect(page).not.toHaveURL(new RegExp(seed.v0))
+        await expect(page.locator(`.joyride-explorer-cid [title="${seed.v1}"]`)).toBeVisible({ timeout: 30000 })
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('Settings checkbox is on by default and turning it off restores the original CID (show-cids-as-v AC5)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-setting')
+      try {
+        await page.goto('/#/settings')
+        const box = page.getByRole('checkbox', { name: 'Show CIDs as CIDv1 (base32)' })
+        await expect(box).toBeChecked()
+        // the input is absolutely positioned under its label, so click it directly
+        await box.dispatchEvent('click')
+        await expect(box).not.toBeChecked()
+
+        await page.goto('/#/files')
+        let row = await showSeedRow(page, seed)
+        await expect(row.locator('div.monospace')).toHaveText(seed.v0)
+
+        await page.reload()
+        row = await showSeedRow(page, seed)
+        await expect(row.locator('div.monospace')).toHaveText(seed.v0)
+
+        await page.goto('/#/settings')
+        await expect(box).not.toBeChecked()
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('a locally pinned CIDv0 file still shows as pinned in the list (show-cids-as-v AC6)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-pinned')
+      try {
+        await ipfs.pin.add(seed.cid)
+        await page.reload()
+        const row = await showSeedRow(page, seed)
+        await expect(row.getByTitle('Pinned', { exact: true })).toBeVisible()
+        await expect(row.locator('div.monospace')).toHaveText(seed.v1)
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('search matches the displayed CIDv1 and the original CID (show-cids-as-v AC7)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const a = await seedCidV0File(ipfs, 'cidv1-search-a')
+      const b = await seedCidV0File(ipfs, 'cidv1-search-b')
+      try {
+        await page.reload()
+        await selectViewMode(page, 'list')
+        await dismissImportNotification(page)
+        await toggleSearchFilter(page, true)
+        const rowA = page.getByTestId('file-row').filter({ hasText: a.name })
+        const rowB = page.getByTestId('file-row').filter({ hasText: b.name })
+
+        await files.searchInput(page).fill(a.v1.slice(-10))
+        await expect(rowA).toBeVisible({ timeout: 30000 })
+        await expect(rowB).not.toBeVisible()
+
+        await files.searchInput(page).fill(a.v0.slice(-10))
+        await expect(rowA).toBeVisible()
+        await expect(rowB).not.toBeVisible()
+      } finally {
+        await a.cleanup()
+        await b.cleanup()
+      }
+    })
+
+    test('path share link uses the CIDv1 (show-cids-as-v AC8)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-share')
+      const localGateway = `http://127.0.0.1:${process.env.IPFS_GATEWAY_PORT}`
+      try {
+        // read on init, so set them and reload for the gateway bundle to pick them up
+        await page.evaluate((gateway) => {
+          window.localStorage.setItem('ipfsShareLinkType', 'local-path')
+          window.localStorage.setItem('ipfsLocalGateway', gateway)
+        }, localGateway)
+        await page.reload()
+        await showSeedRow(page, seed)
+        await openContextMenuItem(page, seed, 'Share link')
+        await expect(page.locator('div[role="dialog"] input[readonly]'))
+          .toHaveValue(`${localGateway}/ipfs/${seed.v1}?filename=${seed.name}`)
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('a remotely pinned CIDv0 file still shows Pinned remotely (show-cids-as-v AC9)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-remote')
+      const service = `e2e-fake-${seed.name}`
+      const cors = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': '*',
+        'Access-Control-Allow-Methods': 'POST, GET, OPTIONS'
+      }
+      // No real pinning service is available, so fake one service that reports
+      // the node's own Qm… CID as pinned; the RPC API is on another origin.
+      const fulfill = (route, body) => route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: cors })
+        : route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/json' }, body })
+      try {
+        await page.route('**/api/v0/pin/remote/service/ls**', route => fulfill(route,
+          JSON.stringify({ RemoteServices: [{ Service: service, ApiEndpoint: 'https://pinning.example.invalid/psa' }] })))
+        await page.route('**/api/v0/pin/remote/ls**', route => fulfill(route,
+          JSON.stringify({ Cid: seed.v0, Name: seed.name, Status: 'pinned' }) + '\n'))
+        await page.reload()
+        const row = await showSeedRow(page, seed)
+        // remote pin status is fetched when sorting by pin status
+        // (the automatic check on load is disabled in FilesPage)
+        await page.getByRole('button', { name: 'Sort items by Pin Status' }).click()
+        await expect(row.getByTitle('Pinned remotely')).toBeVisible({ timeout: 30000 })
+        await expect(row.locator('div.monospace')).toHaveText(seed.v1)
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' })
+        await seed.cleanup()
+      }
+    })
+
+    test('unpinning from the Files screen removes the node pin (show-cids-as-v AC10)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-unpin')
+      try {
+        await ipfs.pin.add(seed.cid)
+        await page.reload()
+        const row = await showSeedRow(page, seed)
+        const pinnedIcon = row.getByTitle('Pinned', { exact: true })
+        await expect(pinnedIcon).toBeVisible()
+        // `has` is resolved inside each button, so it must not be scoped to the row
+        await row.locator('button').filter({ has: page.getByTitle('Pinned', { exact: true }) }).click()
+        await page.getByRole('button', { name: 'Local node' }).click()
+        await page.getByRole('button', { name: 'Apply' }).click()
+        await expect(pinnedIcon).toHaveCount(0)
+        await expect.poll(async () => (await all(ipfs.pin.ls({ type: 'recursive' })))
+          .some(p => p.cid.toString() === seed.v0)).toBe(false)
+        await expect(row.locator('div.monospace')).toHaveText(seed.v1)
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('Publish to IPNS dialog shows the CIDv1 (show-cids-as-v AC12)', async ({ page }) => {
+      const ipfs = kuboRpcModule.create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-publish')
+      try {
+        await page.reload()
+        await showSeedRow(page, seed)
+        await openContextMenuItem(page, seed, 'Publish to IPNS')
+        const dialog = page.locator('div[role="dialog"]')
+        await expect(dialog.locator('.monospace').first()).toHaveText(seed.v1)
+        await expect(dialog).not.toContainText(seed.v0)
+        await page.keyboard.press('Escape')
+      } finally {
+        await seed.cleanup()
+      }
     })
   })
 })

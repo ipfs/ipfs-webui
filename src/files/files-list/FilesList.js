@@ -7,6 +7,7 @@ import classnames from 'classnames'
 import { join } from 'path'
 import { sorts } from '../../bundles/files/index.js'
 import { normalizeFiles } from '../../lib/files.js'
+import { formatCid } from '../../lib/cid-format.js'
 import { List, WindowScroller, AutoSizer } from 'react-virtualized'
 // React DnD
 import { NativeTypes } from 'react-dnd-html5-backend'
@@ -53,7 +54,7 @@ const mergeRemotePinsIntoFiles = (files, remotePins = [], pendingPins = [], fail
 
 export const FilesList = ({
   className = '', files, pins, pinningServices, remotePins = [], pendingPins = [], failedPins = [], filesSorting, updateSorting, filesIsFetching, filesPathInfo, showLoadingAnimation,
-  onShare, onSetPinning, selected, onSelect, onInspect, onDownload, onRemove, onRename, onNavigate, onRemotePinClick, onAddFiles, onMove, doFetchRemotePins, doDismissFailedPin, handleContextMenuClick, showSearch, filterRef, t
+  onShare, onSetPinning, selected, onSelect, onInspect, onDownload, onRemove, onRename, onNavigate, onRemotePinClick, onAddFiles, onMove, doFetchRemotePins, doDismissFailedPin, handleContextMenuClick, showSearch, filterRef, forceCidV1, t
 }) => {
   const [focused, setFocused] = useState(null)
   const [firstVisibleRow, setFirstVisibleRow] = useState(null)
@@ -89,8 +90,10 @@ export const FilesList = ({
       if (file.name && file.name.toLowerCase().includes(filterLower)) {
         return true
       }
-      // Search by CID
-      if (file.cid && file.cid.toString().toLowerCase().includes(filterLower)) {
+      // Search by CID: the node's own CID text and the form shown in the row
+      // (CIDv1 when "Show CIDs as CIDv1" is on), so pasting either finds it
+      if (file.cid && (file.cid.toString().toLowerCase().includes(filterLower) ||
+        formatCid(file.cid, { forceV1: forceCidV1 }).toLowerCase().includes(filterLower))) {
         return true
       }
       // Search by type
@@ -99,7 +102,7 @@ export const FilesList = ({
       }
       return false
     })
-  }, [allFiles, filter])
+  }, [allFiles, filter, forceCidV1])
 
   const selectedFiles = useMemo(() =>
     selected
@@ -302,6 +305,7 @@ export const FilesList = ({
           {...listItem}
           pinned={pinsString.includes(listItem.cid.toString())}
           isMfs={filesPathInfo.isMfs}
+          forceCidV1={forceCidV1}
           name={listItem.name}
           onSelect={toggleOne}
           onNavigate={onNavigateHandler}
@@ -436,6 +440,7 @@ FilesList.propTypes = {
   onAddFiles: PropTypes.func.isRequired,
   onMove: PropTypes.func.isRequired,
   handleContextMenuClick: PropTypes.func.isRequired,
+  forceCidV1: PropTypes.bool,
   // From i18next
   t: PropTypes.func.isRequired,
   tReady: PropTypes.bool
@@ -450,5 +455,6 @@ export default connect(
   'selectFilesPathInfo',
   'selectShowLoadingAnimation',
   'doDismissFailedPin',
+  'selectForceCidV1',
   withTranslation('files')(FilesList)
 )

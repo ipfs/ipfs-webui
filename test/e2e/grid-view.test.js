@@ -1,6 +1,8 @@
 import { test, expect } from './setup/coverage.js'
 import { files } from './setup/locators.js'
 import { navigateToFilesPage, addTestFiles, selectViewMode } from '../helpers/grid'
+import { create } from 'kubo-rpc-client'
+import { seedCidV0File } from '../helpers/cid.js'
 
 /**
  * Focus the grid container and ensure keyboard navigation is active.
@@ -165,5 +167,42 @@ test.describe('Files grid view', () => {
     )
 
     expect(page.url()).not.toBe(currentUrl)
+  })
+  test.describe('Show CIDs as CIDv1 in grid', () => {
+    const showSeedTile = async (page, seed) => {
+      await page.reload()
+      await selectViewMode(page, 'grid')
+      const tile = page.getByTestId('grid-file').filter({ hasText: seed.name })
+      await expect(tile).toBeVisible({ timeout: 30000 })
+      return tile
+    }
+
+    test('grid shows a CIDv0 file as base32 CIDv1 by default (show-cids-as-v AC2)', async ({ page }) => {
+      const ipfs = create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-grid')
+      try {
+        const tile = await showSeedTile(page, seed)
+        const hash = tile.locator('.grid-file-hash')
+        await expect(hash).toHaveAttribute('title', seed.v1)
+        await expect(hash).toHaveText(`${seed.v1.slice(0, 10)}...${seed.v1.slice(-10)}`)
+        await expect(hash).not.toHaveAttribute('title', seed.v0)
+      } finally {
+        await seed.cleanup()
+      }
+    })
+
+    test('a locally pinned CIDv0 file still shows as pinned in the grid (show-cids-as-v AC6)', async ({ page }) => {
+      const ipfs = create(process.env.IPFS_RPC_ADDR)
+      const seed = await seedCidV0File(ipfs, 'cidv1-grid-pinned')
+      try {
+        await ipfs.pin.add(seed.cid)
+        const tile = await showSeedTile(page, seed)
+        await expect(tile.getByTitle('Pinned', { exact: true })).toBeVisible()
+        await expect(tile.getByRole('button', { name: 'Unpin' })).toBeVisible()
+        await expect(tile.locator('.grid-file-hash')).toHaveAttribute('title', seed.v1)
+      } finally {
+        await seed.cleanup()
+      }
+    })
   })
 })

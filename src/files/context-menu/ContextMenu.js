@@ -14,6 +14,7 @@ import StrokeDownload from '../../icons/StrokeDownload.js'
 import StrokeData from '../../icons/StrokeData.js'
 import StrokePin from '../../icons/StrokePin.js'
 import { cliCmdKeys } from '../../bundles/files/consts.js'
+import { formatCid } from '../../lib/cid-format.js'
 
 class ContextMenu extends React.Component {
   constructor (props) {
@@ -66,7 +67,7 @@ class ContextMenu extends React.Component {
               {t('actions.share')}
             </Option>
           }
-          <CopyToClipboard text={String(this.props.cid)} onCopy={() => {
+          <CopyToClipboard text={formatCid(this.props.cid, { forceV1: this.props.forceCidV1 })} onCopy={() => {
             this.props.handleClick()
             if (onCopyCid) {
               onCopyCid(this.props.cid)
@@ -157,7 +158,8 @@ ContextMenu.propTypes = {
   className: PropTypes.string,
   t: PropTypes.func.isRequired,
   tReady: PropTypes.bool.isRequired,
-  autofocus: PropTypes.bool
+  autofocus: PropTypes.bool,
+  forceCidV1: PropTypes.bool
 }
 
 ContextMenu.defaultProps = {

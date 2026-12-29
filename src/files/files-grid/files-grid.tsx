@@ -3,6 +3,7 @@ import { Trans, withTranslation } from 'react-i18next'
 import { useDrop } from 'react-dnd'
 import { NativeTypes } from 'react-dnd-html5-backend'
 import { normalizeFiles } from '../../lib/files.js'
+import { formatCid } from '../../lib/cid-format.js'
 import GridFile from './grid-file.jsx'
 import Checkbox from '../../components/checkbox/Checkbox.js'
 import { connect } from 'redux-bundler-react'
@@ -38,11 +39,12 @@ interface FilesGridPropsConnected extends FilesGridProps {
   onSelect: (fileName: string | string[], isSelected: boolean) => void
   filesIsFetching: boolean
   selected: string[]
+  forceCidV1?: boolean
 }
 
 const FilesGrid = ({
   files, pins = [], remotePins = [], pendingPins = [], failedPins = [], filesPathInfo, t, onRemove, onRename, onNavigate, onAddFiles,
-  onMove, handleContextMenuClick, filesIsFetching, onSetPinning, onDismissFailedPin, selected = [], onSelect, showSearch, filterRef
+  onMove, handleContextMenuClick, filesIsFetching, onSetPinning, onDismissFailedPin, selected = [], onSelect, showSearch, filterRef, forceCidV1
 }: FilesGridPropsConnected) => {
   const [focused, setFocused] = useState<string | null>(null)
   const [filter, setFilter] = useState(() => filterRef?.current || '')
@@ -76,8 +78,10 @@ const FilesGrid = ({
       if (file.name && file.name.toLowerCase().includes(filterLower)) {
         return true
       }
-      // Search by CID
-      if (file.cid && file.cid.toString().toLowerCase().includes(filterLower)) {
+      // Search by CID: the node's own CID text and the form shown on the tile
+      // (CIDv1 when "Show CIDs as CIDv1" is on), so pasting either finds it
+      if (file.cid && (file.cid.toString().toLowerCase().includes(filterLower) ||
+        formatCid(file.cid, { forceV1: forceCidV1 }).toLowerCase().includes(filterLower))) {
         return true
       }
       // Search by type
@@ -86,7 +90,7 @@ const FilesGrid = ({
       }
       return false
     })
-  }, [files, filter])
+  }, [files, filter, forceCidV1])
 
   const handleSelect = useCallback((fileName: string, isSelected: boolean) => {
     onSelect(fileName, isSelected)
@@ -286,5 +290,6 @@ export default connect(
   'selectFilesPathInfo',
   'selectShowLoadingAnimation',
   'doDismissFailedPin',
+  'selectForceCidV1',
   withTranslation('files')(FilesGrid)
 ) as FC<FilesGridProps>

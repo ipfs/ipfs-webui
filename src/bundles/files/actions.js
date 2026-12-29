@@ -158,6 +158,7 @@ const getPinCIDs = (ipfs) => map(getRawPins(ipfs), (pin) => pin.cid)
  * @property {function():string} selectPublicGateway
  * @property {function():string} selectPublicSubdomainGateway
  * @property {function():string} selectEffectiveShareLinkType
+ * @property {function():boolean} selectForceCidV1
  *
  * @typedef {Object} UnkonwActions
  * @property {function(string):Promise<unknown>} doUpdateHash
@@ -614,6 +615,10 @@ const actions = () => ({
   doFilesShareLink: (/** @type {FileStat[]} */ files) => perform(ACTIONS.SHARE_LINK, async (ipfs, { store }) => {
     // ensureMFS deliberately omitted here, see https://github.com/ipfs/ipfs-webui/issues/1744 for context.
     const cid = await resolveShareCid(files, ipfs)
+    // Path links show the CID in the URL, so follow the "Show CIDs as CIDv1"
+    // setting; subdomain and native links are always v1 already. Provide keeps
+    // the node's own CID.
+    const linkCid = store.selectForceCidV1() ? cid.toV1() : cid
     const filename = getFilenameQuery(files)
     // Local-only gateway (user override or Kubo config): a link labeled local
     // must never point at the public gateway.
@@ -627,7 +632,7 @@ const actions = () => ({
     const link = buildShareLink({
       type,
       namespace: 'ipfs',
-      pathId: cid.toString(),
+      pathId: linkCid.toString(),
       subdomainLabel: cid.toV1().toString(),
       filename,
       localGatewayUrl,
@@ -637,7 +642,7 @@ const actions = () => ({
 
     // Local variants for the in-modal override, offered when the chosen type is
     // native or public so users can still grab a same-machine link.
-    const { localLink, subdomainLocalLink } = getLocalLinks(cid, filename, localGatewayUrl)
+    const { localLink, subdomainLocalLink } = getLocalLinks(linkCid, filename, localGatewayUrl)
 
     dispatchAsyncProvide(cid, ipfs)
 

@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, type FC } from 'react'
 import { withTranslation } from 'react-i18next'
 import { useDrag, useDrop, type DropTargetMonitor } from 'react-dnd'
 import { humanSize, normalizeFiles } from '../../lib/files.js'
+import { formatCid } from '../../lib/cid-format.js'
 import { CID } from 'multiformats/cid'
 import { isBinary } from 'istextorbinary'
 import FileIcon from '../file-icon/FileIcon.js'
@@ -44,11 +45,12 @@ export interface GridFileProps {
 interface GridFilePropsConnected extends GridFileProps {
   doRead: (cid: CID, offset: number, length: number) => Promise<AsyncIterable<Uint8Array>>
   t: TFunction
+  forceCidV1?: boolean
 }
 
 const GridFile: FC<GridFilePropsConnected> = ({
   name, type, size, cid, path, pinned, t, selected, focused,
-  isRemotePin, isPendingPin, isFailedPin, isMfs, refSetter,
+  isRemotePin, isPendingPin, isFailedPin, isMfs, refSetter, forceCidV1,
   onNavigate, onSetPinning, doRead, onDismissFailedPin, handleContextMenuClick, onSelect, onMove, onAddFiles
 }) => {
   const MAX_TEXT_LENGTH = 400 // This is the maximum characters to show in text preview
@@ -160,7 +162,7 @@ const GridFile: FC<GridFilePropsConnected> = ({
   }
 
   const formattedSize = humanSize(size, { round: 0 })
-  const hash = cid.toString() || t('hashUnavailable')
+  const hash = formatCid(cid, { forceV1: forceCidV1 }) || t('hashUnavailable')
 
   const setRefs = (el: HTMLDivElement) => {
     fileRef.current = el
@@ -267,5 +269,6 @@ const GridFile: FC<GridFilePropsConnected> = ({
 
 export default connect(
   'doRead',
+  'selectForceCidV1',
   withTranslation('files')(GridFile)
 ) as FC<GridFileProps>

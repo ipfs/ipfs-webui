@@ -36,7 +36,8 @@ export const SettingsPage = ({
   hasSaveFailed, hasSaveSucceded, hasErrors, hasLocalChanges, hasExternalChanges,
   config, onChange, onReset, onSave, editorKey, analyticsEnabled, doToggleAnalytics,
   showAnalyticsComponents,
-  toursEnabled, handleJoyrideCallback, isCliTutorModeEnabled, doToggleCliTutorMode, command
+  toursEnabled, handleJoyrideCallback, isCliTutorModeEnabled, doToggleCliTutorMode, command,
+  forceCidV1, doSetForceCidV1
 }) => (
   <div data-id='SettingsPage' className='mw9 center'>
     <Helmet>
@@ -143,6 +144,15 @@ export const SettingsPage = ({
         <Trans i18nKey='cliDescription' t={t}>
           <p className='f6 mv2'>Enable this option to display a "view code" <StrokeCode className='dib v-mid icon mh1 fill-charcoal' viewBox='14 20 70 66' style={{ height: 24 }} /> icon next to common IPFS commands. Clicking it opens a modal with that command's CLI code, so you can paste it into the IPFS command-line interface in your terminal.</p>
         </Trans>
+      </div>
+    </Box>
+
+    <Box className='mb3 pa4-l pa2'>
+      <div className='charcoal'>
+        <Title>{t('cidFormat.title')}</Title>
+        <Checkbox className='dib' onChange={doSetForceCidV1} checked={forceCidV1}
+          label={<span className='f5 lh-copy'>{t('cidFormat.forceCidV1Label')}</span>}/>
+        <p className='f6 mv2'>{t('cidFormat.forceCidV1Description')}</p>
       </div>
     </Box>
 
@@ -354,7 +364,8 @@ export class SettingsPageContainer extends React.Component {
     const {
       t, tReady, ipfsConnected, configIsLoading, configLastError, configIsSaving, arePinningServicesSupported,
       configSaveLastSuccess, configSaveLastError, isIpfsDesktop, analyticsEnabled, doToggleAnalytics, toursEnabled,
-      handleJoyrideCallback, isCliTutorModeEnabled, doToggleCliTutorMode, ipfsPendingFirstConnection
+      handleJoyrideCallback, isCliTutorModeEnabled, doToggleCliTutorMode, ipfsPendingFirstConnection,
+      forceCidV1, doSetForceCidV1
     } = this.props
     const { hasErrors, hasLocalChanges, hasExternalChanges, editableConfig, editorKey } = this.state
     const hasSaveSucceded = this.isRecent(configSaveLastSuccess)
@@ -387,6 +398,8 @@ export class SettingsPageContainer extends React.Component {
         handleJoyrideCallback={handleJoyrideCallback}
         doToggleCliTutorMode={doToggleCliTutorMode}
         isCliTutorModeEnabled={isCliTutorModeEnabled}
+        forceCidV1={forceCidV1}
+        doSetForceCidV1={doSetForceCidV1}
         command={cliCommandList[cliCmdKeys.UPDATE_IPFS_CONFIG]()}
       />
     )
@@ -413,5 +426,7 @@ export default connect(
   'doSaveConfig',
   'selectIsCliTutorModeEnabled',
   'doToggleCliTutorMode',
+  'selectForceCidV1',
+  'doSetForceCidV1',
   withTour(TranslatedSettingsPage)
 )
